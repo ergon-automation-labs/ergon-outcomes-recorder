@@ -12,16 +12,18 @@ config :bot_army_outcomes_recorder, BotArmyOutcomesRecorder.Repo,
   show_sensitive_data_on_error: System.get_env("SHOW_SENSITIVE_DATA", "false") == "true"
 
 # NATS configuration from environment
-nats_servers =
-  System.get_env("NATS_SERVERS", "nats://localhost:4223")
-  |> String.split(",")
-  |> Enum.map(&String.trim/1)
+if config_env() != :test do
+  nats_servers =
+    System.get_env("NATS_SERVERS", "nats://localhost:4223")
+    |> String.split(",")
+    |> Enum.map(&String.trim/1)
 
-config :gnat,
-  servers: nats_servers,
-  current_user: System.get_env("NATS_USER", ""),
-  current_password: System.get_env("NATS_PASS", ""),
-  seed: System.get_env("NATS_SEED", "")
+  config :gnat,
+    servers: nats_servers,
+    current_user: System.get_env("NATS_USER", ""),
+    current_password: System.get_env("NATS_PASS", ""),
+    seed: System.get_env("NATS_SEED", "")
+end
 
 # Logger configuration
 log_level = System.get_env("LOG_LEVEL", "info") |> String.to_atom()
