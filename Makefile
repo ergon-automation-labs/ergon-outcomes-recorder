@@ -6,6 +6,7 @@ PORTABLE_MK := $(SCRIPTS_DIRECTORY)/portable.mk
 ifneq ($(wildcard $(PORTABLE_MK)),)
 include $(PORTABLE_MK)
 else ifeq ($(strip $(MIX)),)
+HELP_TITLE := BotArmyOutcomesRecorder - Outcomes Measurement System
 $(error mix: no portable resolver at $(PORTABLE_MK) and no MIX set — run `make install-helpers` in the elixir_bots monorepo, or pass MIX=/path/to/mix)
 else
 $(warning no portable resolver at $(PORTABLE_MK) — using MIX=$(MIX) as-is; run `make install-helpers` for portable resolution)
@@ -13,40 +14,9 @@ endif
 
 .PHONY: help setup deps test test-stores test-integration test-full credo dialyzer coverage check format clean release publish-release setup-hooks setup-db reset-db logs push-and-publish bump-version
 
-help:
-	@echo "BotArmyOutcomesRecorder - Outcomes Measurement System"
-	@echo ""
-	@echo "Setup commands:"
-	@echo "  make setup           - Set up project (deps.get + install git hooks + setup database)"
-	@echo "  make setup-hooks     - Install git hooks for pre-push validation"
-	@echo "  make setup-db        - Create and migrate test database"
-	@echo "  make reset-db        - Drop and recreate test database"
-	@echo ""
-	@echo "Development commands:"
-	@echo "  make test            - Run all tests (unit + stores)"
-	@echo "  make test-stores     - Run storage/aggregator tests"
-	@echo "  make test-integration - Run integration tests (requires PostgreSQL)"
-	@echo "  make test-full       - Run all tests including integration"
-	@echo "  make credo           - Run linter"
-	@echo "  make dialyzer        - Run static analysis"
-	@echo "  make coverage        - Run tests with coverage"
-	@echo "  make check           - Run all checks (test, credo, dialyzer)"
-	@echo "  make format          - Format Elixir code"
-	@echo "  make clean           - Clean build artifacts"
-	@echo ""
-	@echo "Operations:"
-	@echo "  make logs            - Tail outcomes_recorder log"
-	@echo ""
-	@echo "Release commands:"
-	@echo "  make release         - Build OTP release"
-	@echo "  make publish-release - Build, package, and publish to GitHub"
-	@echo ""
-	@echo "Normal workflow:"
-	@echo "  git push             - Fast compile+test validation"
-	@echo "  make push-and-publish - Push then publish release"
-	@echo ""
 
-setup: init deps setup-hooks setup-db
+##@ Setup commands
+setup: init deps setup-hooks setup-db ## Set up project (deps.get + install git hooks + setup database)
 	@echo "✓ Setup complete!"
 	@echo ""
 	@echo "Next steps:"
@@ -54,17 +24,17 @@ setup: init deps setup-hooks setup-db
 	@echo "  2. Start developing!"
 	@echo ""
 
-setup-hooks:
+setup-hooks: ## Install git hooks for pre-push validation
 	@git config core.hooksPath git-hooks
 	@echo "✓ Git hooks installed (core.hooksPath = git-hooks)"
 
-setup-db:
+setup-db: ## Create and migrate test database
 	@echo "Setting up test database..."
 	@MIX_ENV=test $(MIX) ecto.create || true
 	@MIX_ENV=test $(MIX) ecto.migrate
 	@echo "✓ Test database created and migrations applied"
 
-reset-db:
+reset-db: ## Drop and recreate test database
 	@echo "⚠️  Resetting test database (dropping and recreating)..."
 	@MIX_ENV=test $(MIX) ecto.drop || true
 	@MIX_ENV=test $(MIX) ecto.create
@@ -89,38 +59,40 @@ compile:
 _compile-impl:
 	$(MIX) compile
 
-test:
+##@ Development commands
+test: ## Run all tests (unit + stores)
 	$(MIX) test
 
-test-stores:
+test-stores: ## Run storage/aggregator tests
 	MIX_ENV=test $(MIX) test --only stores --trace
 
-test-integration:
+test-integration: ## Run integration tests (requires PostgreSQL)
 	$(MIX) test --include integration --trace
 
-test-full:
+test-full: ## Run all tests including integration
 	$(MIX) test --include integration --trace
 
-credo:
+credo: ## Run linter
 	$(MIX) credo --only warning
 
-dialyzer: deps
+dialyzer: deps ## Run static analysis
 	$(MIX) dialyzer
 
-coverage:
+coverage: ## Run tests with coverage
 	$(MIX) coveralls
 
-check: test credo
+check: test credo ## Run all checks (test, credo, dialyzer)
 	@echo "All checks passed!"
 
-format:
+format: ## Format Elixir code
 	$(MIX) format
 
-clean:
+clean: ## Clean build artifacts
 	$(MIX) clean
 	rm -rf _build cover
 
-release: test
+##@ Release commands
+release: test ## Build OTP release
 	@echo "==============================================="
 	@echo "Building OTP release"
 	@echo "==============================================="
@@ -131,7 +103,7 @@ release: test
 	@echo "Location: _build/prod/rel/bot_army_outcomes_recorder/"
 	@echo ""
 
-publish-release: release
+publish-release: release ## Build, package, and publish to GitHub
 	@echo "==============================================="
 	@echo "Publishing release to GitHub"
 	@echo "==============================================="
@@ -159,10 +131,12 @@ publish-release: release
 	fi
 
 	@$(MAKE) publish-deploy-event TARGET=mini
-push-and-publish:
+##@ Normal workflow
+push-and-publish: ## Push then publish release
 	@git push && $(MAKE) publish-release
 
-logs:
+##@ Operations
+logs: ## Tail outcomes_recorder log
 	@$(SCRIPTS_DIRECTORY)/tail_bot_log.sh bot_army_outcomes_recorder
 
 .DEFAULT_GOAL := help
